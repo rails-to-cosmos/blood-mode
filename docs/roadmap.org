@@ -1,21 +1,161 @@
 #+title: Blood mode release plan
 #+TODO: TODO STARTED | DONE
 
-* DONE Design and baseline
+Version 0.2.0 ships syntax highlighting, buffer navigation and explicit
+project definition lookup. The next steps focus on writing Blood in
+Emacs. Version numbers below are proposed milestones. The completed
+checks at the end of this document describe the released baseline.
+
+| Target | User outcome | Depends on |
+|--------+--------------+------------|
+| [[#testing][0.2.1]] | Reproduce an editing or navigation failure | Pinned Blood fixtures |
+| [[#indent][0.3.0]] | Indent a line or region without changing program text | Repeatable edit tests |
+| [[#assist][0.4.0]] | Complete a name and inspect its signature | Existing declaration index |
+| [[#references][0.5.0]] | Find uses and repeat project searches efficiently | Exhaustive lookup comparison |
+| [[#diagnostics][0.6.0]] | Jump to compiler errors and see diagnostics while editing | Verified compiler interface |
+
+* TODO 0.2.1 — Reproduce extended tests
+:PROPERTIES:
+:CUSTOM_ID: testing
+:END:
+
+The 0.2.0 release used separate drivers for the long runs. Put the
+drivers in the repository so a contributor can reproduce a failure
+from a clean checkout. Keep =make check= fast and self-contained.
+
+- [ ] Document an opt-in =make check-extended= target with selectable
+  suites, =BLOOD_DIR=, seed and edit count. Reject a mismatched corpus
+  revision before comparing counts. Print a command to replay failures.
+- [ ] Compare project and local results for every indexed name in
+  Blood =3ceccbd=. Check the complete set of 16,215 locations for
+  7,807 names, including duplicate counts. Report the first difference.
+- [ ] Replay unsaved edits, file additions and deletions through Xref
+  refresh. Check for stale locations and leaked visiting buffers.
+- [ ] Compare incremental syntax, sampled faces and Imenu entries with
+  a fresh buffer after each randomized edit. Verify a repeated seed
+  produces the same edit sequence. Turn failures into small ERT cases.
+
+* TODO 0.3.0 — Indent Blood source
+:PROPERTIES:
+:CUSTOM_ID: indent
+:END:
+
+Start with [[file:../examples/reading.blood][reading.blood]]. Remove leading indentation, indent the region
+and compare it with the original. The effect annotation =/ {Sensor}=
+must leave the following function body at the usual depth.
+
+- [ ] Define a customizable indent width with a four-space default.
+  Use Emacs line indentation and electric indentation so =TAB= and
+  =RET= respect user settings. Keep point on the same token.
+- [ ] Cover functions, structs, implementations, effects, handlers,
+  nested blocks, match arms, multiline calls and closing delimiters.
+  Document continuation alignment with before-and-after examples.
+- [ ] Ignore delimiters in comments and literals. Preserve raw string
+  contents and comment text. Handle incomplete forms without errors.
+- [ ] Verify that a second pass leaves the buffer unchanged. Exercise
+  both line and region indentation and measure large-buffer behavior.
+
+* TODO 0.4.0 — Complete names and display signatures
+:PROPERTIES:
+:CUSTOM_ID: assist
+:END:
+
+Reuse the buffer's declaration index. Typing =double_= in =main= and
+invoking =M-TAB= should offer =double_reading=. Inside the call, ElDoc
+should show the return type and the =Sensor= effect.
+
+- [ ] Provide completion at point for local declarations and Blood
+  keywords. Check replacement bounds, raw identifiers, duplicate names
+  and case sensitivity. Defer to other providers in comments and strings.
+- [ ] Show signatures for functions and operations, including multiline
+  declarations. Identify owners and retain ambiguous overloads. Avoid
+  guessing which definition the compiler would select.
+- [ ] Test nested calls, incomplete argument lists and unsaved renames.
+  Verify repeated requests reuse the index and perform no project scans.
+  Support built-in completion and ElDoc without a third-party frontend.
+
+* TODO 0.5.0 — Find references and evaluate project indexing
+:PROPERTIES:
+:CUSTOM_ID: references
+:END:
+
+Ship reference lookup independently of the caching decision. Preserve
+local =M-.= and the explicit project definition command.
+
+** Reference lookup
+
+- [ ] Use Xref =M-?= for exact identifier uses in a local project,
+  falling back to the current buffer outside a project. Document that
+  unrelated bindings with the same spelling can appear together.
+- [ ] Exclude declaration names, comments, strings and longer identifiers.
+  Check raw identifiers, unsaved text, multiple uses per line, refresh,
+  cancellation and =M-,= return. Reuse project membership and path checks.
+
+** Decide whether to retain a project index
+
+- [ ] Compare an in-memory prototype with the uncached search using the
+  [[file:perf/project.org][0.2.0 workloads]]. Rerun both versions on the same machine. Record
+  first search, repeated search, refresh after an edit and retained memory.
+- [ ] Compare every result with a fresh scan after edits, saves, renames,
+  deletions, branch changes and buffer kills. Discard incomplete updates
+  after cancellation. Check that closing a project releases its state.
+- [ ] Proposed threshold for adoption is at least twice as fast on
+  repeated =factorial= and =main= searches with identical results.
+  Review first-search cost and memory before adoption. Keep the uncached
+  path if correctness or the measured benefit falls short.
+
+* TODO 0.6.0 — Integrate compiler diagnostics
+:PROPERTIES:
+:CUSTOM_ID: diagnostics
+:END:
+
+First verify the compiler version, supported check command, project
+root rules, diagnostic format and source coordinates against real
+successful and failing builds. Save minimal fixtures for offline tests.
+
+- [ ] Add an explicit compilation command and verify =next-error=
+  jumps to the correct file, line and column. Cover paths with spaces,
+  Unicode, multiple files, missing executables and failed builds.
+- [ ] Add opt-in asynchronous Flymake checks only if the compiler can
+  check unsaved text with reliable source locations. Otherwise deliver
+  compilation alone and document the limitation.
+- [ ] Cancel superseded work, ignore stale diagnostics and clean up
+  after buffer closure. Verify that opening a file starts no compiler
+  process and all existing editing features work without a compiler.
+
+* Release checks for each milestone
+
+Run =make check=, =make check-install= and =make check-corpus= on the
+affected platforms, including Emacs 29.1 and a current Emacs. From
+0.2.1 onward, run the relevant extended suites. Update the README
+example, [[file:system-design/2026-12-30-blood-mode-system-design.md][design walkthrough]] and changelog with each shipped change.
+Compare affected operations against the previous release and record
+measurements under =docs/perf/=.
+
+* Deferred decisions
+
+Revisit Tree-sitter if a maintained Blood grammar becomes available
+and concrete parsing failures justify a second backend. Revisit
+compiler-backed name resolution when a stable interface can distinguish
+overloads. Keep the default editing path in Emacs Lisp.
+
+* Completed milestones
+
+** DONE Design and baseline
 
 At =0738c78= the repository contained a license, zero lines of Lisp
 and no tests. In an empty buffer with =buffer-file-name= set to
 =demo.blood=, =emacs -Q= 31.2 selected Fundamental mode. The
 [[file:system-design/2026-12-30-blood-mode-system-design.md][walkthrough]] defines the first editing workflow.
 
-* DONE Highlight and navigate a Blood buffer
+** DONE Highlight and navigate a Blood buffer
 
 Start with one Lisp library derived from =prog-mode=. Keep the
 package usable with Emacs 29.1 and later using built-in libraries.
 Use lexical binding, prefix private definitions with =blood--= and
 leave user key bindings intact.
 
-** Syntax
+*** Syntax
 
 - [X] Register =.blood= through package autoloads. Verify comment
   commands and standard faces for keywords, primitive types,
@@ -24,7 +164,7 @@ leave user key bindings intact.
   character literals, lifetimes and raw identifiers. Compare syntax
   after delimiter edits with a fresh buffer, including before display.
 
-** Navigation
+*** Navigation
 
 - [X] Feed Imenu, Which Function, =C-M-a=, =C-M-e= and local Xref from
   one declaration scan. Include methods and operations under their
@@ -36,7 +176,7 @@ leave user key bindings intact.
   at line 76 and resolve =query_balance= on line 63 to lines 19 and
   97. Return to the call with =M-,=.
 
-** Release checks
+*** Release checks
 
 - [X] Byte-compile without warnings and run ERT in clean Emacs
   processes. Use small independent fixtures for normal development.
@@ -50,7 +190,7 @@ leave user key bindings intact.
   tooling. Check automatic activation, lookup and return before
   enabling the package in Lab.
 
-* DONE Project navigation in 0.2.0
+** DONE Project navigation in 0.2.0
 
 Use =M-x blood-find-project-definitions= when a definition may live in
 another file. Preserve =M-.= for fast local lookup. A project can contain
@@ -67,7 +207,7 @@ location available to the reader.
 - [X] [[file:perf/project.org][Compare local editing costs]] and measure explicit searches for
   missing, uncommon and common names.
 
-* DONE Extended testing for 0.2.0
+** DONE Extended testing for 0.2.0
 
 Keep the fast ERT suite in =make check=. Use the pinned Blood checkout
 for =make check-corpus=. The following additional release checks used
@@ -87,15 +227,3 @@ separate test drivers on macOS.
   fresh buffer after 1,288,000 randomized edits on Emacs 31.2.
 - [X] Repeat the comparison for 1,610,000 randomized edits on Emacs
   29.1 with a different set of seeds.
-
-* TODO Make extended tests repeatable
-
-- [ ] Provide an opt-in command for exhaustive project navigation
-  checks. Report the first mismatched name and source locations.
-- [ ] Accept an explicit seed and edit count for reproducing failures.
-  Reduce each failure to a small ERT regression before fixing it.
-
-* Later options
-
-Compiler-backed dispatch could refine name-based results if a stable
-language service becomes available.
