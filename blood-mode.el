@@ -5,7 +5,7 @@
 ;; Author: Dmitry Akatov <dmitry.akatov@protonmail.com>
 ;; Maintainer: Dmitry Akatov <dmitry.akatov@protonmail.com>
 ;; URL: https://github.com/rails-to-cosmos/blood-mode
-;; Version: 0.1.1
+;; Version: 0.2.0
 ;; Package-Requires: ((emacs "29.1"))
 ;; Keywords: languages
 ;; SPDX-License-Identifier: GPL-3.0-only
@@ -18,6 +18,7 @@
 
 (require 'cl-lib)
 (require 'imenu)
+(require 'project)
 (require 'rx)
 (require 'subr-x)
 (require 'thingatpt)
@@ -37,7 +38,13 @@
 
 (defconst blood--identifier-re
   (rx (optional "r#") (any "A-Z" "a-z" "_")
-      (zero-or-more (any "A-Z" "a-z" "0-9" "_")) symbol-end))
+      (zero-or-more (any "A-Z" "a-z" "0-9" "_"))))
+
+(defun blood--identifier-p (name)
+  "Return non-nil if NAME is one Blood identifier."
+  (let ((case-fold-search nil))
+    (and (stringp name)
+         (string-match-p (concat "\\`" blood--identifier-re "\\'") name))))
 
 (defconst blood--literal-start-re
   (rx (or (seq symbol-start "r"
@@ -144,7 +151,7 @@ Move point past the name on success."
         (goto-char end)
         (forward-comment (point-max))))))
   (when (and (< (point) limit)
-             (looking-at blood--identifier-re)
+             (looking-at (concat blood--identifier-re "\\_>"))
              (<= (match-end 0) limit)
              ;; Do not take a strict keyword from the next declaration.
              (not (member (match-string-no-properties 0)
@@ -410,26 +417,36 @@ position following the declaration, or nil for an incomplete extent."
     (widen)
     (unless (nth 8 (blood--parse-state (point)))
       (let ((symbol (thing-at-point 'symbol t)))
-        (and symbol (string-match-p (concat "\\`" blood--identifier-re "\\'") symbol)
-             symbol)))))
+        (and (blood--identifier-p symbol) symbol)))))
 
 (cl-defmethod xref-backend-identifier-completion-table ((_backend (eql blood)))
   (delete-dups (delq nil (mapcar #'blood--declaration-name (blood--declarations)))))
 
-(defun blood--xref-matches (predicate)
-  "Return Xref entries for declarations whose names satisfy PREDICATE."
+(defun blood--xref-location (target line destination)
+  "Make an Xref location for TARGET at LINE in DESTINATION.
+DESTINATION is a live buffer or the name of the scanned file."
+  (if (bufferp destination)
+      (xref-make-buffer-location destination (set-marker (make-marker) target destination))
+    (save-excursion
+      (goto-char target)
+      (xref-make-file-location destination line (- target (line-beginning-position))))))
+
+(defun blood--xref-matches (predicate &optional destination)
+  "Return Xref entries for names satisfying PREDICATE.
+DESTINATION identifies the source of the text scanned here.  It defaults
+to the current buffer."
   (save-restriction
     (widen)
     (cl-loop for item in (blood--declarations)
              for name = (blood--declaration-name item)
              for target = (blood--declaration-target item)
              when (and name (funcall predicate name))
-             collect (xref-make
-                      (format "%s %s (line %d)"
-                              (blood--declaration-kind item)
-                              (blood--declaration-label item)
-                              (line-number-at-pos target))
-                      (xref-make-buffer-location (current-buffer) (copy-marker target))))))
+             collect (let ((line (line-number-at-pos target)))
+                       (xref-make
+                        (format "%s %s (line %d)"
+                                (blood--declaration-kind item)
+                                (blood--declaration-label item) line)
+                        (blood--xref-location target line (or destination (current-buffer))))))))
 
 (cl-defmethod xref-backend-definitions ((_backend (eql blood)) identifier)
   (let ((name (string-remove-prefix "r#" identifier)))
@@ -438,6 +455,115 @@ position following the declaration, or nil for an incomplete extent."
 (cl-defmethod xref-backend-apropos ((_backend (eql blood)) pattern)
   (let ((case-fold-search nil))
     (blood--xref-matches (lambda (name) (string-match-p pattern name)))))
+
+(cl-defstruct (blood--project-search (:constructor blood--make-project-search))
+  project root origin)
+
+(defun blood--project-member (path root)
+  "Return PATH's canonical name if it is a local Blood file within ROOT."
+  (let ((default-directory root))
+    (when (and (stringp path) (string-suffix-p ".blood" path)
+               (not (file-remote-p path)))
+      (let* ((file-name-handler-alist nil)
+             ;; A symlink cycle can signal a plain error from file-truename.
+             (canonical (ignore-errors (file-truename (expand-file-name path)))))
+        (when (and canonical (string-prefix-p root canonical)
+                   (string-suffix-p ".blood" canonical))
+          canonical)))))
+
+(defun blood--project-buffers (root origin)
+  "Map canonical Blood file names within ROOT to their live buffers.
+Prefer ORIGIN when several buffers contain text for the same file."
+  (let ((buffers (make-hash-table :test #'equal)))
+    (dolist (buffer (cons origin (buffer-list)))
+      (when (buffer-live-p buffer)
+        (let* ((file (buffer-file-name (or (buffer-base-buffer buffer) buffer)))
+               (member (blood--project-member file root)))
+          (when (and member (not (gethash member buffers)))
+            (puthash member buffer buffers)))))
+    buffers))
+
+(defun blood--text-has-name-p (pattern)
+  "Search for a possible identifier matching PATTERN in the entire buffer."
+  (let ((case-fold-search nil))
+    (save-excursion
+      (save-restriction
+        (widen)
+        (goto-char (point-min))
+        (re-search-forward pattern nil t)))))
+
+(defun blood--insert-project-file (file)
+  "Insert FILE literally if it can be read as a regular local file."
+  (let ((file-name-handler-alist nil))
+    (condition-case nil
+        (when (and (file-regular-p file) (file-readable-p file))
+          (insert-file-contents-literally file))
+      (file-error nil))))
+
+(defun blood--project-file-matches (file buffer name pattern)
+  "Find declarations of NAME in FILE or its live BUFFER.
+PATTERN cheaply excludes text without a possible match before parsing."
+  (when (or (not buffer) (with-current-buffer buffer (blood--text-has-name-p pattern)))
+    (let ((inhibit-modification-hooks t))
+      (with-temp-buffer
+        (when (if buffer
+                  (progn
+                    (insert (with-current-buffer buffer
+                              (save-restriction
+                                (widen)
+                                (buffer-substring-no-properties (point-min) (point-max)))))
+                    t)
+                (blood--insert-project-file file))
+          (when (or buffer (blood--text-has-name-p pattern))
+            (unless buffer
+              (decode-coding-region (point-min) (point-max) 'utf-8-with-signature))
+            (set-syntax-table blood-mode-syntax-table)
+            (setq-local syntax-propertize-function #'blood--syntax-propertize
+                        parse-sexp-ignore-comments t)
+            (blood--xref-matches (lambda (candidate) (string= name candidate))
+                                 (or buffer file))))))))
+
+(cl-defmethod xref-backend-definitions ((backend blood--project-search) identifier)
+  (let* ((project (blood--project-search-project backend))
+         (root (blood--project-search-root backend))
+         (origin (blood--project-search-origin backend))
+         (origin-file (and (buffer-live-p origin)
+                           (buffer-file-name (or (buffer-base-buffer origin) origin))))
+         (buffers (blood--project-buffers root origin))
+         (seen (make-hash-table :test #'equal))
+         (name (string-remove-prefix "r#" identifier))
+         (pattern (concat "\\(?:\\`\\|[^a-zA-Z0-9_]\\)" (regexp-quote name)
+                          "\\(?:\\'\\|[^a-zA-Z0-9_]\\)")))
+    (cl-loop for path in (cons origin-file (project-files project))
+             for member = (blood--project-member path root)
+             when (and member (not (gethash member seen)))
+             append (progn
+                      (puthash member t seen)
+                      (blood--project-file-matches member (gethash member buffers) name pattern)))))
+
+;;;###autoload
+(defun blood-find-project-definitions (identifier)
+  "Find declarations of IDENTIFIER in Blood files of the current local project.
+Use the identifier at point as the prompt default.  Include unsaved
+text of visited project files.  Results are name matches, including
+overloads.  Use \\[xref-go-back] to return from a definition."
+  (interactive
+   (let ((name (xref-backend-identifier-at-point 'blood)))
+     (list (read-string (format-prompt "Find Blood project definitions of" name)
+                        nil nil name))))
+  (unless (blood--identifier-p identifier)
+    (user-error "Enter one Blood identifier"))
+  (let* ((directory (or project-current-directory-override default-directory))
+         (project (and (not (file-remote-p directory)) (project-current nil directory)))
+         (root (and project (project-root project))))
+    (unless (and root (not (file-remote-p root)))
+      (user-error "Current buffer has no local project"))
+    (let* ((backend (blood--make-project-search
+                     :project project
+                     :root (file-name-as-directory (file-truename root))
+                     :origin (current-buffer)))
+           (xref-backend-functions (list (lambda () backend))))
+      (xref-find-definitions identifier))))
 
 ;;;###autoload
 (define-derived-mode blood-mode prog-mode "Blood"

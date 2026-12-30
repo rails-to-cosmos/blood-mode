@@ -2,6 +2,12 @@
 
 * Unreleased
 
+* 0.2.0 — 2026-12-30
+
+- Find declarations across local Blood files with
+  =M-x blood-find-project-definitions=. Project search includes
+  unsaved changes in open files. =M-.= stays local.
+
 * 0.1.1 — 2026-12-30
 
 - Refresh character literals, raw strings and raw identifiers

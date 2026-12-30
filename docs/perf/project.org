@@ -1,0 +1,60 @@
+#+title: Finding declarations in a local Blood project
+#+date: 2026-12-30
+
+On the 1,288 Blood files in [[https://github.com/jkindrix/blood/tree/3ceccbd2d0a57d43bf6d45a197fdc90d553eddf2][3ceccbd]], finding eight declarations of
+=factorial= took 251 ms. Finding 1,015 declarations of =main= took
+819 ms. Use =M-.= for repeated jumps within one buffer. Project
+search is synchronous and can be interrupted with =C-g=.
+
+* Explicit searches in 0.2.0
+
+| Identifier | Results | Median (ms) | Range (ms) |
+|------------+---------+-------------+------------|
+| =blood_no_such_name_1234= | 0 | 242.168 | 241.482–248.469 |
+| =factorial= | 8 | 251.023 | 246.420–260.740 |
+| =main= | 1015 | 818.578 | 807.848–838.828 |
+
+Each search enumerates the project and checks candidate files again.
+An absent name still incurs file reads. Common names require more
+declaration scans. Version 0.1.1 had no project search to time.
+
+Run the [[file:project-lookup.el][driver]] from the package root with the pinned checkout
+beside it. The measurements used Emacs 31.2 on macOS arm64.
+
+#+begin_src sh
+emacs -Q --batch -l ./blood-mode.el -l docs/perf/project-lookup.el ../blood-upstream
+#+end_src
+
+The driver opens =corpus/identity/main.blood= and times the command
+through Xref result collection. It excludes user input, result display
+and jumping. The driver reverses query order on alternating trials.
+The table summarizes trials 1–5 after one warm-up per name. The
+[[file:project.csv][samples]] describe a warm filesystem cache on one machine.
+
+* Local editing before and after project search
+
+The largest measured slowdown was 0.475 ms for the first lookup in
+the compiler entry point. Repeated lookups increased by at most
+0.52 µs. No latency budget was specified. These small differences
+may include variability between runs.
+
+| File | Operation | 0.1.1 | 0.2.0 | Change | Relative |
+|------+-----------+-------+-------+--------+----------|
+| transaction | Activate (µs) | 9 | 9 | 0 | 0% |
+| transaction | Highlight (ms) | 1.3940 | 1.3955 | +0.0015 | +0.11% |
+| transaction | First lookup (ms) | 0.8955 | 0.9010 | +0.0055 | +0.61% |
+| transaction | Cached lookup (µs) | 13.100 | 13.505 | +0.405 | +3.09% |
+| transaction | Lookup after edit (ms) | 0.9990 | 1.0060 | +0.0070 | +0.70% |
+| transaction | Quote edit (µs) | 6.32165 | 6.32500 | +0.00335 | +0.05% |
+| main | Activate (µs) | 12 | 12 | 0 | 0% |
+| main | Highlight (ms) | 62.0555 | 61.9135 | -0.1420 | -0.23% |
+| main | First lookup (ms) | 20.6090 | 21.0840 | +0.4750 | +2.30% |
+| main | Cached lookup (µs) | 76.185 | 76.705 | +0.520 | +0.68% |
+| main | Lookup after edit (ms) | 21.0750 | 21.0935 | +0.0185 | +0.09% |
+| main | Quote edit (µs) | 8.42165 | 8.38165 | -0.04000 | -0.47% |
+
+Repeat the [[file:local.org][paired local measurements]] at 0.2.0 with =7d00694= as the
+baseline. Use four pairs with alternating version order and exclude
+trial zero. Each median covers 44 trials, or 28 for quote edits.
+The [[file:project-local.csv][local samples]] identify =corpus/transaction/transaction.blood= and
+=src/selfhost/main.blood= by basename.

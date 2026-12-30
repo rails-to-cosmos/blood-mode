@@ -28,6 +28,20 @@ that doubles the reading.
    of =read_value=. The mode line identifies its owner. Rename the
    operation and run Imenu again before saving to see the new name.
 
+* Find a definition in another file
+
+In a local checkout of [[https://github.com/jkindrix/blood/tree/3ceccbd2d0a57d43bf6d45a197fdc90d553eddf2][Blood]], open
+[[https://github.com/jkindrix/blood/blob/3ceccbd2d0a57d43bf6d45a197fdc90d553eddf2/corpus/identity/main.blood#L27][corpus/identity/main.blood]].
+Place point on =factorial= in =factorial(5)=. Run
+=M-x blood-find-project-definitions= and accept the suggested name.
+Choose =corpus/identity/mathlib.blood= at line 3. Use =M-,= to return.
+
+This project contains eight declarations named =factorial=, including
+a method and several test functions. The command searches for names
+across local =.blood= files in the Emacs project. It uses unsaved
+text in open files. The search runs on demand and you can interrupt
+it with =C-g=. Use =M-.= for the current buffer.
+
 * Install
 
 Run =M-x package-install-file= and select =blood-mode.el=. Package
@@ -37,6 +51,7 @@ checkout, add this form to your init file and adjust the path.
 #+begin_src emacs-lisp
 (use-package blood-mode
   :ensure nil
+  :commands blood-find-project-definitions
   :load-path "~/sync/stuff/blood-mode"
   :mode "\\.blood\\'")
 #+end_src
@@ -67,4 +82,4 @@ Set =EMACS= to select an executable. The last two commands read
 The installation targets expect the shared tools at =../elpa=.
 Override =ELPA_TOOLS= for a different location.
 
-See the [[file:docs/perf/local.org][performance report]], [[file:docs/system-design/2026-12-30-blood-mode-system-design.md][design walkthrough]], [[file:docs/roadmap.org][release plan]], [[file:CHANGELOG.org][changelog]] and [[file:LICENSE][GPLv3 license]].
+See the [[file:docs/perf/local.org][local timings]], [[file:docs/perf/project.org][project search timings]], [[file:docs/system-design/2026-12-30-blood-mode-system-design.md][design walkthrough]], [[file:docs/roadmap.org][release plan]], [[file:CHANGELOG.org][changelog]] and [[file:LICENSE][GPLv3 license]].

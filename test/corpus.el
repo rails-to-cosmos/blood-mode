@@ -51,4 +51,26 @@
     (condition-case err
         (blood-corpus--check file)
       (error (error "%s: %S" file err))))
+  (with-temp-buffer
+    (setq buffer-file-name (expand-file-name "corpus/identity/main.blood"))
+    (insert-file-contents buffer-file-name)
+    (blood-mode)
+    (let* (locations
+           (xref-show-definitions-function
+            (lambda (fetcher _options)
+              (dolist (item (funcall fetcher))
+                (let ((location (xref-item-location item)))
+                  (push (cons (file-relative-name (xref-location-group location))
+                              (xref-location-line location))
+                        locations))))))
+      (blood-find-project-definitions "factorial")
+      (should (equal (sort locations (lambda (a b) (string< (car a) (car b))))
+                     '(("corpus/identity/mathlib.blood" . 3)
+                       ("examples/test_framework.blood" . 19)
+                       ("src/bootstrap/bloodc/tests/codegen_fixtures/recursion.blood" . 1)
+                       ("tests/blood-test/test_framework.blood" . 19)
+                       ("tests/golden/t00_recursion.blood" . 5)
+                       ("tests/golden/t05_dispatch_recursive.blood" . 7)
+                       ("tests/golden/t09_spec_clauses.blood" . 14)
+                       ("tests/proving/mathlib.blood" . 3))))))
   (message "Indexed and highlighted %d files at %s" (length files) revision))

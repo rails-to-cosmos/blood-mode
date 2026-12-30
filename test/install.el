@@ -7,6 +7,7 @@
 (package-initialize)
 (should (file-in-directory-p (locate-library "blood-mode") package-user-dir))
 (should (autoloadp (symbol-function 'blood-mode)))
+(should (autoloadp (symbol-function 'blood-find-project-definitions)))
 
 (find-file "examples/reading.blood")
 (should (eq major-mode 'blood-mode))

@@ -50,8 +50,52 @@ leave user key bindings intact.
   tooling. Check automatic activation, lookup and return before
   enabling the package in Lab.
 
+* DONE Project navigation in 0.2.0
+
+Use =M-x blood-find-project-definitions= when a definition may live in
+another file. Preserve =M-.= for fast local lookup. A project can contain
+several unrelated definitions with identical names, so keep every
+location available to the reader.
+
+- [X] Use Emacs project membership, prefer unsaved text, and keep project
+  search independent of the local declaration cache in other buffers.
+- [X] Skip remote and out-of-root files. Check aliases, missing files,
+  cancellation and buffer cleanup. Avoid running hooks and file-local
+  settings when searching unopened files.
+- [X] Verify the eight =factorial= definitions in the pinned Blood
+  project, including =corpus/identity/mathlib.blood= at line 3.
+- [X] [[file:perf/project.org][Compare local editing costs]] and measure explicit searches for
+  missing, uncommon and common names.
+
+* DONE Extended testing for 0.2.0
+
+Keep the fast ERT suite in =make check=. Use the pinned Blood checkout
+for =make check-corpus=. The following additional release checks used
+separate test drivers on macOS.
+
+- [X] Compare project search with the local declaration index for all
+  7,807 distinct names. All 16,215 file, line and column locations
+  agreed. Both paths use the same scanner, so this checks consistency
+  without establishing compiler accuracy.
+- [X] Refresh one Xref search 20,000 times on each of Emacs 29.1 and
+  31.2 while editing unsaved buffers and changing files on disk.
+  Each run matched 407,037 expected locations and opened no extra
+  file buffers.
+- [X] Verify that the permanent tests detect all 24 deliberate faults
+  in project navigation, including raw string and invalid input cases.
+- [X] Compare syntax state, sampled faces and Imenu entries with a
+  fresh buffer after 1,288,000 randomized edits on Emacs 31.2.
+- [X] Repeat the comparison for 1,610,000 randomized edits on Emacs
+  29.1 with a different set of seeds.
+
+* TODO Make extended tests repeatable
+
+- [ ] Provide an opt-in command for exhaustive project navigation
+  checks. Report the first mismatched name and source locations.
+- [ ] Accept an explicit seed and edit count for reproducing failures.
+  Reduce each failure to a small ERT regression before fixing it.
+
 * Later options
 
-Use feedback from real projects to decide whether to add project-wide
-search or compiler integration. The initial local index reports
-matching declarations by name and leaves dispatch to the reader.
+Compiler-backed dispatch could refine name-based results if a stable
+language service becomes available.

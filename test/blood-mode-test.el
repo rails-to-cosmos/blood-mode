@@ -251,6 +251,9 @@
     (blood-test--at "    1")
     (should (equal (which-function) "incomplete"))))
 
+(load (expand-file-name "blood-project-test.el" (file-name-directory load-file-name))
+      nil 'nomessage)
+
 (provide 'blood-mode-test)
 
 ;;; blood-mode-test.el ends here
