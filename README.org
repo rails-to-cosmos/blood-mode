@@ -1,0 +1,21 @@
+#+title: blood-mode
+
+=blood-mode= is a planned Emacs major mode for the
+[[https://github.com/jkindrix/blood][Blood programming language]]. The first version will highlight Blood
+source and let you navigate declarations in the current buffer using
+standard Emacs commands.
+
+* A navigation example
+
+Open [[https://github.com/jkindrix/blood/blob/3ceccbd2d0a57d43bf6d45a197fdc90d553eddf2/corpus/transaction/transaction.blood#L63][the transaction example]] and put point on =query_balance= in
+=perform DB.query_balance(from)=. The proposed =M-.= command should
+offer two destinations, the operation in =DB= and its implementation
+in =TestDB=. Use =M-,= to return to the call.
+
+The [[file:docs/system-design/2026-12-30-blood-mode-system-design.md][design walkthrough]] explains how highlighting and navigation will
+handle effect rows, repeated names and edits. The project currently
+contains design documentation. There is no installable package yet.
+
+* License
+
+See [[file:LICENSE][GNU GPL version 3]].

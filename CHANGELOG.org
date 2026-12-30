@@ -1,0 +1,9 @@
+#+title: blood-mode changelog
+
+* Unreleased
+
+* 0.0.1 — 2026-12-30
+
+- Specify how Blood highlighting and navigation will handle effect
+  operations, duplicate declarations and edits in a single buffer.
+  This revision contains documentation only.
