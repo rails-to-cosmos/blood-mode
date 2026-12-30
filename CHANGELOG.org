@@ -2,6 +2,11 @@
 
 * Unreleased
 
+* 0.0.2 — 2026-12-30
+
+- Define release checks for syntax, local navigation, corpus coverage
+  and Lab installation.
+
 * 0.0.1 — 2026-12-30
 
 - Specify how Blood highlighting and navigation will handle effect

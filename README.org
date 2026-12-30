@@ -13,7 +13,8 @@ offer two destinations, the operation in =DB= and its implementation
 in =TestDB=. Use =M-,= to return to the call.
 
 The [[file:docs/system-design/2026-12-30-blood-mode-system-design.md][design walkthrough]] explains how highlighting and navigation will
-handle effect rows, repeated names and edits. The project currently
+handle effect rows, repeated names and edits. The [[file:docs/roadmap.org][release plan]] lists
+the checks for this workflow. The project currently
 contains design documentation. There is no installable package yet.
 
 * License
