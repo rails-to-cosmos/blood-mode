@@ -8,7 +8,7 @@ and no tests. In an empty buffer with =buffer-file-name= set to
 =demo.blood=, =emacs -Q= 31.2 selected Fundamental mode. The
 [[file:system-design/2026-12-30-blood-mode-system-design.md][walkthrough]] defines the first editing workflow.
 
-* TODO Highlight and navigate a Blood buffer
+* DONE Highlight and navigate a Blood buffer
 
 Start with one Lisp library derived from =prog-mode=. Keep the
 package usable with Emacs 29.1 and later using built-in libraries.
@@ -17,36 +17,36 @@ leave user key bindings intact.
 
 ** Syntax
 
-- [ ] Register =.blood= through package autoloads. Verify comment
+- [X] Register =.blood= through package autoloads. Verify comment
   commands and standard faces for keywords, primitive types,
   declarations, effects, handlers, operations and documentation.
-- [ ] Distinguish nested comments, strings, byte strings, raw strings,
+- [X] Distinguish nested comments, strings, byte strings, raw strings,
   character literals, lifetimes and raw identifiers. Compare syntax
   after delimiter edits with a fresh buffer, including before display.
 
 ** Navigation
 
-- [ ] Feed Imenu, Which Function, =C-M-a=, =C-M-e= and local Xref from
+- [X] Feed Imenu, Which Function, =C-M-a=, =C-M-e= and local Xref from
   one declaration scan. Include methods and operations under their
   owners. Keep overloads distinguishable and ignore example code in
   comments and strings.
-- [ ] Reuse the index until text changes. Check narrowing, unsaved
+- [X] Reuse the index until text changes. Check narrowing, unsaved
   renames, repeated motion in both directions and incomplete buffers.
-- [ ] In [[https://github.com/jkindrix/blood/blob/3ceccbd2d0a57d43bf6d45a197fdc90d553eddf2/corpus/transaction/transaction.blood][transaction.blood]], find all 17 declarations, end =transfer=
+- [X] In [[https://github.com/jkindrix/blood/blob/3ceccbd2d0a57d43bf6d45a197fdc90d553eddf2/corpus/transaction/transaction.blood][transaction.blood]], find all 17 declarations, end =transfer=
   at line 76 and resolve =query_balance= on line 63 to lines 19 and
   97. Return to the call with =M-,=.
 
 ** Release checks
 
-- [ ] Byte-compile without warnings and run ERT in clean Emacs
+- [X] Byte-compile without warnings and run ERT in clean Emacs
   processes. Use small independent fixtures for normal development.
-- [ ] With an optional checkout of [[https://github.com/jkindrix/blood/tree/3ceccbd2d0a57d43bf6d45a197fdc90d553eddf2][Blood at 3ceccbd]], exercise all
+- [X] With an optional checkout of [[https://github.com/jkindrix/blood/tree/3ceccbd2d0a57d43bf6d45a197fdc90d553eddf2][Blood at 3ceccbd]], exercise all
   1,288 tracked =.blood= files, including malformed compiler fixtures.
   Check for editor errors separately from declaration accuracy.
-- [ ] Record first fontification, first indexing and cached lookup on
+- [X] Record first fontification, first indexing and cached lookup on
   the transaction example and =src/selfhost/main.blood=. Include
-  commands and samples under =docs/perf/=.
-- [ ] Install into an isolated profile using Lab's shared package
+  commands and samples in the [[file:perf/local.org][performance report]].
+- [X] Install into an isolated profile using Lab's shared package
   tooling. Check automatic activation, lookup and return before
   enabling the package in Lab.
 

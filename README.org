@@ -1,22 +1,70 @@
 #+title: blood-mode
 
-=blood-mode= is a planned Emacs major mode for the
-[[https://github.com/jkindrix/blood][Blood programming language]]. The first version will highlight Blood
-source and let you navigate declarations in the current buffer using
-standard Emacs commands.
+Edit [[https://github.com/jkindrix/blood][Blood]] files with syntax highlighting and declaration navigation
+in Emacs 29.1 or later. The mode uses built-in Emacs libraries.
+You can try it without installing the Blood compiler.
 
-* A navigation example
+* Try it in a clean Emacs
 
-Open [[https://github.com/jkindrix/blood/blob/3ceccbd2d0a57d43bf6d45a197fdc90d553eddf2/corpus/transaction/transaction.blood#L63][the transaction example]] and put point on =query_balance= in
-=perform DB.query_balance(from)=. The proposed =M-.= command should
-offer two destinations, the operation in =DB= and its implementation
-in =TestDB=. Use =M-,= to return to the call.
+#+begin_src sh
+git clone https://github.com/rails-to-cosmos/blood-mode.git
+cd blood-mode
+emacs -Q -l ./blood-mode.el examples/reading.blood
+#+end_src
 
-The [[file:docs/system-design/2026-12-30-blood-mode-system-design.md][design walkthrough]] explains how highlighting and navigation will
-handle effect rows, repeated names and edits. The [[file:docs/roadmap.org][release plan]] lists
-the checks for this workflow. The project currently
-contains design documentation. There is no installable package yet.
+The [[file:examples/reading.blood][example]] defines a sensor, a handler that returns 21 and a function
+that doubles the reading.
 
-* License
+1. In =main=, put point on =double_reading= and press =M-.= to jump
+   to its definition. Press =M-,= to return.
+2. Run =M-x imenu= and choose =double_reading=. Press =C-M-e=.
+   Emacs moves past the function body, skipping the braces in
+   =/ {Sensor}=. Press =C-M-a= to go back to the declaration.
+3. Put point on =read_value= in =perform Sensor.read_value()= and
+   press =M-.=. Choose the operation in =Sensor= or the implementation
+   in =TestSensor=. The mode lists matches by name. It cannot decide
+   which handler a running program will use.
+4. Enable =M-x which-function-mode= and move inside the implementation
+   of =read_value=. The mode line identifies its owner. Rename the
+   operation and run Imenu again before saving to see the new name.
 
-See [[file:LICENSE][GNU GPL version 3]].
+* Install
+
+Run =M-x package-install-file= and select =blood-mode.el=. Package
+autoloads select the mode when you open a =.blood= file. For a local
+checkout, add this form to your init file and adjust the path.
+
+#+begin_src emacs-lisp
+(use-package blood-mode
+  :ensure nil
+  :load-path "~/sync/stuff/blood-mode"
+  :mode "\\.blood\\'")
+#+end_src
+
+Lab workstations use =make install-emacs= with the shared
+[[https://github.com/rails-to-cosmos/elpa][ELPA tools]] checkout. Run =make check-emacs= to verify that installation.
+
+* Scope
+
+Imenu, Which Function, definition motion and Xref share a local index.
+The first lookup after a text edit refreshes it. Matches include
+unsaved changes. Multiple dispatch can give the same function name
+several definitions. Imenu numbers repeated names, and Xref shows
+each location. The scanner recognizes common declarations and
+balanced bodies. An unfinished declaration may lack an end position.
+
+* Development
+
+| Command | What it checks |
+|---------+----------------|
+| =make check= | Byte compilation and ERT using a clean Emacs |
+| =make check-install= | Lab installation and a jump out and back in a temporary profile |
+| =make check-corpus= | Highlighting and indexing on the pinned Blood checkout |
+| =make benchmark= | First and repeated navigation costs as CSV |
+
+Set =EMACS= to select an executable. The last two commands read
+=BLOOD_DIR=, which defaults to =../blood-upstream= at [[https://github.com/jkindrix/blood/tree/3ceccbd2d0a57d43bf6d45a197fdc90d553eddf2][3ceccbd]].
+The installation targets expect the shared tools at =../elpa=.
+Override =ELPA_TOOLS= for a different location.
+
+See the [[file:docs/perf/local.org][performance report]], [[file:docs/system-design/2026-12-30-blood-mode-system-design.md][design walkthrough]], [[file:docs/roadmap.org][release plan]], [[file:CHANGELOG.org][changelog]] and [[file:LICENSE][GPLv3 license]].

@@ -1,0 +1,41 @@
+#+title: Highlighting and local definition lookup
+#+date: 2026-12-30
+
+On the 276,007-byte compiler entry point, the first lookup of =main=
+took 20.186 ms. A subsequent lookup took 74.38 µs. Adding one comment
+at the top of the file invalidated the index. The next lookup took
+20.508 ms. Each buffer keeps a single index for its current text.
+
+| Workload | transaction.blood | src/selfhost/main.blood |
+|----------+-------------------+-------------------------|
+| Mode activation | 8 µs | 11 µs |
+| Highlight entire file | 1.361 ms | 60.432 ms |
+| First definition lookup | 0.874 ms | 20.186 ms |
+| Cached definition lookup | 12.88 µs | 74.38 µs |
+| First lookup after edit | 0.977 ms | 20.508 ms |
+
+Before this package, Emacs selected Fundamental mode. Activation took
+2 µs and 3 µs respectively. Blood mode added 6 µs (+300%) and 8 µs
+(+267%). The baseline fontification call did no syntax work and took
+0 and 1 µs. Highlighting added 1.361 and 60.431 ms. A percentage for
+a no-op at the timer's resolution would be misleading. Fundamental
+mode had no Blood declaration lookup to compare. The project had no
+pre-existing latency budget.
+
+* Reproduce
+
+Use Emacs 31.2 on macOS arm64 with a clean checkout of [[https://github.com/jkindrix/blood/tree/3ceccbd2d0a57d43bf6d45a197fdc90d553eddf2][Blood 3ceccbd]].
+Run from the root of blood-mode.
+
+#+begin_src sh
+make benchmark BLOOD_DIR=../blood-upstream
+#+end_src
+
+The [[file:bench.el][driver]] loads the Lisp source in a fresh batch process. It
+alternates mode order and loads a fresh buffer for each trial.
+It excludes file I/O, package loading and explicit garbage collection
+from the timings. Each trial highlights the whole buffer before
+requesting definitions. Cached lookup reports the mean of 100 queries.
+The table reports medians of trials 1 through 11 after excluding trial
+zero. See the [[file:local.csv][raw samples]]. Interactive display, user hooks and Xref
+result rendering are outside this measurement.

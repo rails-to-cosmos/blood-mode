@@ -2,6 +2,14 @@
 
 * Unreleased
 
+* 0.1.0 — 2026-12-30
+
+- Open =.blood= files in Blood mode. Highlight declarations, effects,
+  handlers, primitive types, literals and nested comments.
+- Navigate declarations in the current buffer with Imenu, Which
+  Function, definition motion and Xref. Choose between overloads
+  and jump back to the original call.
+
 * 0.0.2 — 2026-12-30
 
 - Define release checks for syntax, local navigation, corpus coverage

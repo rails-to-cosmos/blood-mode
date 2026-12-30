@@ -1,0 +1,21 @@
+/// Ask a sensor for a reading.
+effect Sensor {
+    op read_value() -> i32;
+}
+
+deep handler TestSensor for Sensor {
+    return(value) { value }
+
+    op read_value() { resume(21) }
+}
+
+fn double_reading() -> i32 / {Sensor} {
+    let value = perform Sensor.read_value();
+    value * 2
+}
+
+fn main() -> i32 {
+    with TestSensor {} handle {
+        double_reading()
+    }
+}
