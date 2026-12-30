@@ -39,3 +39,41 @@ requesting definitions. Cached lookup reports the mean of 100 queries.
 The table reports medians of trials 1 through 11 after excluding trial
 zero. See the [[file:local.csv][raw samples]]. Interactive display, user hooks and Xref
 result rendering are outside this measurement.
+
+* Editing a delimiter in 0.1.1
+
+Delete the last quote from ='a'= and immediately ask Emacs whether
+point is in a literal. Version 0.1.0 retained the old string syntax.
+Version 0.1.1 invalidates syntax from the edited line's start. A query
+can now use the earlier part of the token to recognize a lifetime.
+
+The [[file:edits.el][edit benchmark]] appends a short probe line to each file, removes
+and reinserts its closing quote and checks the restored literal.
+Each trial averages 300 cycles. The additional work costs about
+4 µs per cycle. The test covers a short edited line. A very long
+single line can take longer to parse.
+
+| Workload | 0.1.0 | 0.1.1 | Change | Relative |
+|----------+-------+-------+--------+----------|
+| Transaction edit (µs) | 1.895 | 6.173 | +4.278 | +226% |
+| Compiler edit (µs) | 3.858 | 8.233 | +4.375 | +113% |
+| Transaction reindex (ms) | 0.9840 | 0.9845 | +0.0005 | +0.05% |
+| Compiler reindex (ms) | 20.7345 | 20.7615 | +0.0270 | +0.13% |
+
+The [[file:edits.csv][paired samples]] also cover activation, highlighting, first lookup
+and cached lookup. All four changed by at most 1.1% in either file.
+We used the same Emacs and files as above. Run the following in the
+0.1.1 checkout, alternating version order across four pairs. Set
+=BLOOD_DIR= to the pinned source directory. Use trials 1–7 for
+edits and 1–11 for the other measurements. Report medians across
+all pairs. Empty edit cells reflect the shorter edit run.
+
+#+begin_src sh
+baseline=$(mktemp -d)
+git show 1a884df:blood-mode.el > "$baseline/blood-mode.el"
+for mode in "$baseline/blood-mode.el" ./blood-mode.el; do
+  for driver in bench edits; do
+    emacs -Q --batch -l "$mode" -l "docs/perf/$driver.el" "$BLOOD_DIR"
+  done
+done
+#+end_src

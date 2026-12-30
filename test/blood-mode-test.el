@@ -77,6 +77,45 @@
       (should (equal (blood-test--names) '("s" "visible")))
       (should (eq (blood-test--face "visible") 'font-lock-function-name-face)))))
 
+(ert-deftest blood-test-deleted-delimiter-agrees-with-fresh-syntax ()
+  (cl-flet ((state (pos)
+              (save-excursion
+                (mapcar
+                 (lambda (at)
+                   (goto-char at)
+                   (list (nth 3 (syntax-ppss))
+                         (xref-backend-identifier-at-point (xref-find-backend))))
+                 (list (1+ (point-min)) pos)))))
+    (dolist (source '("'a'" "'\\n'" "r#\"" "r#a" "r#\"x\"#"
+                      "'a'\nfn visible() {}\n"))
+      (dolist (fontified '(nil t))
+        (blood-test--buffer source
+          (if fontified (font-lock-ensure) (syntax-ppss (point-max)))
+          (goto-char (point-min))
+          (goto-char (1- (line-end-position)))
+          (let* ((pos (point))
+                 (before (state pos))
+                 (deleted (delete-and-extract-region pos (1+ pos)))
+                 (actual (state pos))
+                 (text (buffer-substring-no-properties (point-min) (point-max))))
+            (blood-test--buffer text
+              (should (equal (state pos) actual)))
+            (insert deleted)
+            (should (equal (state pos) before))))))))
+
+(ert-deftest blood-test-delimiter-edit-away-from-point-in-narrowing ()
+  (blood-test--buffer "// previous\nr#########\"\nfn visible() {}\n"
+    (should (nth 3 (syntax-ppss (point-max))))
+    (let ((prefix (blood-test--at "r#" 2))
+          (quote-pos (blood-test--at "#\"" 1)))
+      (save-restriction
+        (narrow-to-region (+ prefix 2) (point-max))
+        (goto-char (point-max))
+        (delete-region quote-pos (1+ quote-pos))
+        (should (buffer-narrowed-p))
+        (should (= (point) (point-max))))
+      (should-not (nth 3 (syntax-ppss prefix))))))
+
 (ert-deftest blood-test-raw-identifier-keeps-its-name-and-face ()
   (blood-test--buffer "fn r#const() {} \nfn user() { r#const(); }\n"
     (should (eq (blood-test--face "r#const" 2) 'font-lock-function-name-face))

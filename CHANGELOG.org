@@ -2,6 +2,12 @@
 
 * Unreleased
 
+* 0.1.1 — 2026-12-30
+
+- Refresh character literals, raw strings and raw identifiers
+  immediately after editing a delimiter, including at the end of a
+  buffer. Syntax queries now see the same state as a freshly opened file.
+
 * 0.1.0 — 2026-12-30
 
 - Open =.blood= files in Blood mode. Highlight declarations, effects,

@@ -5,7 +5,7 @@
 ;; Author: Dmitry Akatov <dmitry.akatov@protonmail.com>
 ;; Maintainer: Dmitry Akatov <dmitry.akatov@protonmail.com>
 ;; URL: https://github.com/rails-to-cosmos/blood-mode
-;; Version: 0.1.0
+;; Version: 0.1.1
 ;; Package-Requires: ((emacs "29.1"))
 ;; Keywords: languages
 ;; SPDX-License-Identifier: GPL-3.0-only
@@ -53,6 +53,15 @@
 (defun blood--parse-state (pos)
   "Return the syntax state at POS without moving point."
   (save-excursion (syntax-ppss pos)))
+
+(defun blood--flush-syntax-before-change (beg _end)
+  "Invalidate syntax from the beginning of the line about to change at BEG."
+  ;; A delimiter edit can change the syntax of an earlier part of a token.
+  (save-excursion
+    (save-restriction
+      (widen)
+      (goto-char beg)
+      (syntax-ppss-flush-cache (line-beginning-position)))))
 
 (defun blood--raw-body (hashes end)
   "Apply raw string syntax through END using delimiter HASHES.
@@ -447,6 +456,7 @@ position following the declaration, or nil for an incomplete extent."
               beginning-of-defun-function #'blood--beginning-of-defun
               end-of-defun-function #'blood--end-of-defun
               add-log-current-defun-function #'blood--current-defun)
+  (add-hook 'before-change-functions #'blood--flush-syntax-before-change nil t)
   (add-hook 'xref-backend-functions #'blood--xref-backend nil t))
 
 ;;;###autoload

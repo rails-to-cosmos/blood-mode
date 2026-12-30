@@ -1,0 +1,21 @@
+;;; edits.el --- Measure costs on valid literal edits -*- lexical-binding: t -*-
+(require 'blood-mode)
+(let ((dir (pop command-line-args-left)))
+  (dolist (file '("corpus/transaction/transaction.blood" "src/selfhost/main.blood"))
+    (dotimes (trial 8)
+      (with-temp-buffer
+        (insert-file-contents (expand-file-name file dir))
+        (goto-char (point-max))
+        (insert "\nfn probe() { let c = 'a'")
+        (blood-mode)
+        (syntax-ppss (point-max))
+        (garbage-collect)
+        (let ((start (current-time)))
+          (dotimes (_ 300)
+            (delete-char -1)
+            (insert "'")
+            (unless (nth 3 (syntax-ppss (1- (point-max))))
+              (error "Failed to recognize restored literal"))
+            (goto-char (point-max)))
+          (princ (format "%s,%d,%.4f\n" file trial
+                         (* (/ 1e6 300) (float-time (time-since start))))))))))

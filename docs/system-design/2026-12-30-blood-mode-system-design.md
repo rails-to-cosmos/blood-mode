@@ -49,6 +49,10 @@ buffer, including unsaved edits. Imenu and Xref can navigate across the
 whole buffer. Definition motion respects narrowing. Saving remains an
 ordinary Emacs action.
 
+An edit invalidates cached syntax from the start of the affected line.
+The next syntax query sees changes to earlier parts of a token on that
+line, even before Emacs repaints the buffer.
+
 ## While editing
 
 | Change | What you see |
@@ -57,6 +61,7 @@ ordinary Emacs action.
 | Rename `transfer` and its calls without saving | The next lookup follows the new name and position. |
 | Add another `transfer` with a different signature | Imenu retains both entries, and Xref can show both definition locations. |
 | Leave the closing brace off a function under edit | The declaration name remains available if the header can be recognized. End-of-definition motion needs a complete extent. |
+| Delete the closing quote from `'a'` | The remaining `'a` is read as a lifetime, even if you immediately ask Emacs about the earlier `a`. Restoring the quote makes it a character literal again. |
 | Close a previously unfinished comment or raw string | The syntax state updates and definitions beyond the closing delimiter become eligible for indexing again. |
 | Ask for a name defined in another file | The local backend reports no definition. |
 
