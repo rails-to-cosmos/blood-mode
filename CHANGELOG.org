@@ -2,6 +2,11 @@
 
 * Unreleased
 
+* 0.2.1 — 2027-01-01
+
+- Add README badges for the minimum Emacs version and the current release.
+- Check that the README release badge matches the package header.
+
 * 0.2.0 — 2026-12-30
 
 - Find declarations across local Blood files with

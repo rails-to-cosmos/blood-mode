@@ -5,7 +5,12 @@ ELPA_TOOLS ?= $(abspath ../elpa)
 .PHONY: check check-corpus benchmark check-install
 
 check:
-	@set -eu; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	@set -eu; \
+	version=$$(sed -n 's/^;; Version: //p' blood-mode.el); \
+	if ! test -n "$$version" || ! grep -Fq "][https://img.shields.io/badge/version-$$version-176B62.svg]]" README.org; then \
+	  echo "README version badge must match blood-mode.el" >&2; exit 1; \
+	fi; \
+	tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
 	cp blood-mode.el "$$tmp/"; \
 	"$(EMACS)" -Q --batch -L "$$tmp" --eval '(setq byte-compile-error-on-warn t)' \
 	  -f batch-byte-compile "$$tmp/blood-mode.el"; \

@@ -1,5 +1,8 @@
 #+title: blood-mode
 
+[[https://github.com/rails-to-cosmos/blood-mode/blob/master/blood-mode.el][https://img.shields.io/badge/Emacs-29.1%2B-7F5AB6.svg]]
+[[https://github.com/rails-to-cosmos/blood-mode/blob/master/CHANGELOG.org][https://img.shields.io/badge/version-0.2.1-176B62.svg]]
+
 Edit [[https://github.com/jkindrix/blood][Blood]] files with syntax highlighting and declaration navigation
 in Emacs 29.1 or later. The mode uses built-in Emacs libraries.
 You can try it without installing the Blood compiler.
