@@ -1,11 +1,11 @@
 ;;; blood-mode.el --- Edit Blood source code -*- lexical-binding: t; -*-
 
-;; Copyright (C) 2026 Dmitry Akatov
+;; Copyright (C) 2026-2027 Dmitry Akatov
 
 ;; Author: Dmitry Akatov <dmitry.akatov@protonmail.com>
 ;; Maintainer: Dmitry Akatov <dmitry.akatov@protonmail.com>
 ;; URL: https://github.com/rails-to-cosmos/blood-mode
-;; Version: 0.2.1
+;; Version: 0.2.2
 ;; Package-Requires: ((emacs "29.1"))
 ;; Keywords: languages
 ;; SPDX-License-Identifier: GPL-3.0-only
